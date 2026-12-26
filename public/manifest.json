@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Meu Dia",
+  "short_name": "Meu Dia",
+  "description": "Organize tarefas, compromissos, hábitos e projetos em um só lugar.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f7fb",
+  "theme_color": "#7867d8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
