@@ -43,7 +43,7 @@ export default function InstallAppButton() {
 
   async function installApp() {
     if (!installEvent) {
-      setMessage("A instalação ainda não está disponível neste navegador. Abra o Meu Dia no Chrome atualizado.");
+      setMessage("Este navegador não disponibilizou a instalação do aplicativo.");
       return;
     }
     await installEvent.prompt();
