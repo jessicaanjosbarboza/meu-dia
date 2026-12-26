@@ -316,7 +316,7 @@ export default function Home() {
           <button className="more-profile-exit" onClick={signOut}>Sair ↗</button>
         </section>
         <p className="more-footer-note">MEU DIA <span>·</span> UM DIA DE CADA VEZ</p>
-      </>}}    </div>
+      </>}    </div>
 
     <nav className="bottom-nav" aria-label="Navegação principal">
       <button className={activeTab==="agora"?"active":""} onClick={()=>{setActiveTab("agora");setFocusMode(false);}}><span>◷</span><small>Agora</small></button>
