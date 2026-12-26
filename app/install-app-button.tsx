@@ -52,7 +52,7 @@ export default function InstallAppButton() {
     setInstallEvent(null);
   }
 
-  if (installed) return <span className="install-installed" role="status">Aplicativo instalado</span>;
+  if (installed) return null;
 
   return (
     <div className="install-wrap">
