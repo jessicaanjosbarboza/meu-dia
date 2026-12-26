@@ -334,7 +334,7 @@ export default function Home() {
       {appError && <p className="form-message error-message">{appError}</p>}
       {activeTab === "agora" && <>
         <section className="hero-intro">
-          <div><div className="home-identity">{avatarUrl ? <img className="home-identity-photo" src={avatarUrl} alt="Foto de Jessica Barboza" /> : <span className="home-identity-fallback">J</span>}<strong>Jessica Barboza</strong></div><p className="eyebrow">{dateLabel}</p><h1>{greeting},<br/><span>vamos com calma.</span></h1><p className="hero-subtitle">Um dia de cada vez. Escolha o que merece sua atenção.</p></div>
+          <div className="home-welcome"><div className="home-welcome-avatar">{avatarUrl ? <img className="home-identity-photo" src={avatarUrl} alt="Foto de Jessica Barboza" /> : <span className="home-identity-fallback">J</span>}</div><div className="home-welcome-copy"><p className="eyebrow">{dateLabel}</p><h1>{greeting}, <span>Jessica.</span><br/>vamos com calma.</h1></div><p className="hero-subtitle">Um dia de cada vez. Escolha o que merece sua atenção.</p></div>
           <div className="day-orbit" style={{"--progress":`${progress*3.6}deg`} as React.CSSProperties}><div className="orbit-inner"><strong>{progress}%</strong><small>do dia</small></div></div>
         </section>
         <section className="daily-summary">
