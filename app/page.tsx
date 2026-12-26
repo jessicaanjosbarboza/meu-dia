@@ -35,6 +35,18 @@ export default function Home() {
   const [appError, setAppError] = useState("");
   const [activeTab, setActiveTab] = useState<"agora" | "planejar" | "fazer" | "evoluir" | "mais">("agora");
   const [focusMode, setFocusMode] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("meu-dia-theme");
+    if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem("meu-dia-theme", theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#17151f" : "#f7f6fa");
+  }, [theme]);
 
   const loadData = useCallback(async (currentUser: User) => {
     if (!supabase) return;
@@ -165,11 +177,11 @@ export default function Home() {
   const openTasks = tasks.filter(task => task.status !== "completed");
   const nextTask = openTasks[0];
 
-  return <main className={`app-shell life-shell ${focusMode ? "focus-active" : ""}`}>
+  return <main className={`app-shell life-shell ${focusMode ? "focus-active" : ""}`} data-theme={theme}>
     <header className="life-header">
       <a className="life-brand" href="#" aria-label="Meu Dia início"><span className="life-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></a>
       <div className="header-date"><span className="live-dot" /> SEU ESPAÇO PESSOAL</div>
-      <div className="header-actions"><InstallAppButton /><button className="profile-chip" onClick={() => setActiveTab("mais")} aria-label="Abrir perfil"><span className="avatar">{(user.email?.[0] ?? "U").toUpperCase()}</span></button></div>
+      <div className="header-actions"><button type="button" className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"} title={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"}>{theme === "light" ? "☾" : "☀"}</button><InstallAppButton /><button className="profile-chip" onClick={() => setActiveTab("mais")} aria-label="Abrir perfil"><span className="avatar">{(user.email?.[0] ?? "U").toUpperCase()}</span></button></div>
     </header>
 
     <div className="life-content">
@@ -225,7 +237,7 @@ export default function Home() {
       {activeTab === "mais" && <>
         <section className="page-intro"><p className="eyebrow">SEU ESPAÇO, SUAS REGRAS</p><h1>Mais<span>.</span></h1><p>Preferências e acesso à sua conta.</p></section>
         <section className="content-panel account-panel"><div className="account-avatar">{(user.email?.[0]??"U").toUpperCase()}</div><div><strong>{user.email}</strong><small>Conta pessoal</small></div><button className="quiet-button" onClick={signOut}>Sair da conta ↗</button></section>
-        <section className="content-panel settings-list"><div><span>▣</span><div><strong>Instalar aplicativo</strong><small>Adicione o Meu Dia à tela inicial.</small></div><InstallAppButton/></div><div><span>◈</span><div><strong>Privacidade dos dados</strong><small>Seus registros são protegidos por autenticação.</small></div></div><div><span>✦</span><div><strong>Uma rotina mais leve</strong><small>Organize sem transformar tudo em obrigação.</small></div></div></section>
+        <section className="content-panel settings-list"><div><span>◐</span><div><strong>Aparência</strong><small>{theme === "dark" ? "Tema escuro ativado" : "Tema claro ativado"}</small></div><button type="button" className="settings-theme-button" onClick={() => setTheme(current => current === "light" ? "dark" : "light")}>{theme === "light" ? "Ativar escuro" : "Ativar claro"}</button></div><div><span>▣</span><div><strong>Instalar aplicativo</strong><small>Adicione o Meu Dia à tela inicial.</small></div><InstallAppButton/></div><div><span>◈</span><div><strong>Privacidade dos dados</strong><small>Seus registros são protegidos por autenticação.</small></div></div><div><span>✦</span><div><strong>Uma rotina mais leve</strong><small>Organize sem transformar tudo em obrigação.</small></div></div></section>
       </>}
     </div>
 
