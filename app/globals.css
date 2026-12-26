@@ -361,3 +361,16 @@ html[data-theme="dark"] .project-status.status-completed{background:#383248;colo
  .project-editor{padding:14px}
 }
 @media(max-width:360px){.project-card-actions{grid-template-columns:1fr}.project-list-heading>span{font-size:9px}}
+
+
+/* Identificação da versão ativa — atualização silenciosa em segundo plano */
+.header-brand-group{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.app-version{display:flex;align-items:center;gap:6px;padding-left:2px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.25px;white-space:nowrap}
+.app-version .live-dot{width:6px;height:6px;flex:0 0 6px;box-shadow:0 0 0 3px rgba(111,138,120,.10)}
+.version-updated{margin-left:3px;padding:3px 6px;border-radius:20px;background:var(--accent-soft);color:var(--accent-strong);font-size:8px;font-weight:800;letter-spacing:0}
+@media(max-width:600px){
+ .life-header{height:72px;padding-left:15px;padding-right:15px}
+ .header-brand-group{gap:3px}
+ .app-version{font-size:8px}
+ .header-actions{gap:7px}
+}
