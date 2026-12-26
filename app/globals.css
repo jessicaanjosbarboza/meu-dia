@@ -397,3 +397,10 @@ html[data-theme="dark"] .project-status.status-completed{background:#383248;colo
  .header-actions{gap:5px}
  .theme-toggle,.profile-chip{min-width:34px;height:34px}
 }
+
+
+/* Versão discreta no rodapé da tela Mais */
+.more-footer-brand{display:flex;flex-direction:column;align-items:center;gap:7px;margin:0 auto 22px;padding:0 12px;text-align:center}
+.more-footer-brand .more-footer-note{margin:0}
+.more-footer-version{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.35px;opacity:.78}
+@media(max-width:600px){.more-footer-brand{gap:6px;margin-bottom:24px}.more-footer-version{font-size:9px}}
