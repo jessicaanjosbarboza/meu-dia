@@ -242,3 +242,18 @@ html[data-theme="dark"] .more-privacy{background:#39332d;color:#c8b49a}
 .note-item-copy p{white-space:pre-wrap;overflow-wrap:anywhere}
 .note-item:has(.note-editor){display:block}
 @media(max-width:600px){.note-editor textarea{min-height:190px}.note-editor-actions{justify-content:stretch}.note-editor-actions button{flex:1}}
+
+
+/* Editor completo de tarefas */
+.work-task-wrap{min-width:0;border-bottom:1px solid var(--line)}
+.work-task-wrap:last-child{border-bottom:0}
+.work-task-wrap .work-task{border-bottom:0}
+.task-description{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.task-editor{display:flex;flex-direction:column;gap:9px;padding:15px 0;width:100%;min-width:0}
+.task-editor label{font-size:11px;font-weight:700;color:var(--muted)}
+.task-editor input,.task-editor textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--ink);padding:12px 13px;font:inherit;font-size:13px;outline:none}
+.task-editor textarea{resize:vertical;line-height:1.55}
+.task-editor input:focus,.task-editor textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(118,101,181,.12)}
+.task-editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;flex-wrap:wrap;margin-top:4px}
+.task-editor-actions button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){.task-editor-actions{justify-content:stretch}.task-editor-actions button{flex:1}}
