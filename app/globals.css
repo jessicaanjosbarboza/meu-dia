@@ -228,3 +228,17 @@ html[data-theme="dark"] .more-privacy{background:#39332d;color:#c8b49a}
  .more-profile{padding-top:13px}
 }
 @media(max-width:360px){.more-section-title>span{display:none}.more-row{gap:9px;padding-left:10px;padding-right:10px}.more-row-icon{width:34px;height:34px;flex-basis:34px}}
+
+
+/* Editor de notas: edição completa do título e do texto */
+.note-editor{display:flex;flex-direction:column;gap:9px;width:100%;min-width:0}
+.note-editor label{font-size:11px;font-weight:700;color:var(--muted)}
+.note-editor input,.note-editor textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--ink);padding:12px 13px;font:inherit;font-size:13px;outline:none}
+.note-editor textarea{min-height:170px;resize:vertical;line-height:1.55}
+.note-editor input:focus,.note-editor textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(118,101,181,.12)}
+.note-editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;flex-wrap:wrap;margin-top:4px}
+.note-editor-actions button:disabled{opacity:.55;cursor:not-allowed}
+.note-item-copy{min-width:0;flex:1;overflow-wrap:anywhere}
+.note-item-copy p{white-space:pre-wrap;overflow-wrap:anywhere}
+.note-item:has(.note-editor){display:block}
+@media(max-width:600px){.note-editor textarea{min-height:190px}.note-editor-actions{justify-content:stretch}.note-editor-actions button{flex:1}}
