@@ -19,6 +19,8 @@ export default function Home() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authMessage, setAuthMessage] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [newTask, setNewTask] = useState("");
@@ -55,7 +57,8 @@ export default function Home() {
       setAuthReady(true);
       if (data.user) void loadData(data.user);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       if (!alive) return;
       setUser(session?.user ?? null);
       if (session?.user) void loadData(session.user);
@@ -78,6 +81,32 @@ export default function Home() {
     if (result.error) setAuthMessage(result.error.message);
     else if (authMode === "signup" && !result.data.session) setAuthMessage("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois entre no aplicativo.");
     else setAuthMessage("Acesso realizado com sucesso.");
+    setAuthBusy(false);
+  }
+
+  async function resendConfirmation() {
+    if (!supabase || !email.trim()) { setAuthMessage("Informe seu e-mail para reenviar a confirmação."); return; }
+    setAuthBusy(true); setAuthMessage("");
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/` } });
+    setAuthMessage(error ? error.message : "Se houver um cadastro pendente para este e-mail, enviaremos uma nova confirmação.");
+    setAuthBusy(false);
+  }
+
+  async function requestPasswordReset() {
+    if (!supabase || !email.trim()) { setAuthMessage("Informe seu e-mail para receber o link de recuperação."); return; }
+    setAuthBusy(true); setAuthMessage("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/` });
+    setAuthMessage(error ? error.message : "Se o e-mail estiver cadastrado, você receberá as instruções para redefinir a senha.");
+    setAuthBusy(false);
+  }
+
+  async function saveNewPassword(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || newPassword.length < 6) { setAuthMessage("A nova senha deve ter pelo menos 6 caracteres."); return; }
+    setAuthBusy(true); setAuthMessage("");
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) setAuthMessage(error.message);
+    else { setRecoveryMode(false); setNewPassword(""); setAuthMessage("Senha alterada com sucesso. Você já pode continuar."); }
     setAuthBusy(false);
   }
 
@@ -126,7 +155,8 @@ export default function Home() {
 
   if (!authReady) return <main className="auth-screen"><div className="auth-card">Carregando seu espaço...</div></main>;
   if (!supabase) return <main className="auth-screen"><div className="auth-card"><div className="brand auth-brand"><span className="brand-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></div><h1>Configuração pendente</h1><p>As variáveis de conexão do Supabase ainda não estão disponíveis neste ambiente da Vercel.</p></div></main>;
-  if (!user) return <main className="auth-screen"><form className="auth-card" onSubmit={handleAuth}><div className="brand auth-brand"><span className="brand-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></div><p className="eyebrow">SEU ESPAÇO, NO SEU RITMO</p><h1>{authMode === "login" ? "Bem-vinda de volta" : "Crie sua conta"}</h1><p className="auth-subtitle">Organize tarefas, compromissos e projetos em um só lugar.</p><label htmlFor="email">E-mail</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@email.com" /><label htmlFor="password">Senha</label><input id="password" type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" /><button className="primary-button auth-submit" disabled={authBusy}>{authBusy ? "Aguarde..." : authMode === "login" ? "Entrar" : "Criar conta"}</button>{authMessage && <p className="form-message" role="status">{authMessage}</p>}<p className="auth-switch">{authMode === "login" ? "Ainda não tem uma conta?" : "Já possui uma conta?"} <button type="button" onClick={() => { setAuthMode(authMode === "login" ? "signup" : "login"); setAuthMessage(""); }}>{authMode === "login" ? "Criar conta" : "Fazer login"}</button></p></form></main>;
+  if (recoveryMode) return <main className="auth-screen"><form className="auth-card" onSubmit={saveNewPassword}><div className="brand auth-brand"><span className="brand-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></div><p className="eyebrow">RECUPERAÇÃO DE ACESSO</p><h1>Crie uma nova senha</h1><p className="auth-subtitle">Escolha uma senha com pelo menos 6 caracteres.</p><label htmlFor="new-password">Nova senha</label><input id="new-password" type="password" autoComplete="new-password" minLength={6} required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" /><button className="primary-button auth-submit" disabled={authBusy}>{authBusy ? "Salvando..." : "Alterar senha"}</button>{authMessage && <p className="form-message" role="status">{authMessage}</p>}</form></main>;
+  if (!user) return <main className="auth-screen"><form className="auth-card" onSubmit={handleAuth}><div className="brand auth-brand"><span className="brand-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></div><p className="eyebrow">SEU ESPAÇO, NO SEU RITMO</p><h1>{authMode === "login" ? "Bem-vinda de volta" : "Crie sua conta"}</h1><p className="auth-subtitle">Organize tarefas, compromissos e projetos em um só lugar.</p><label htmlFor="email">E-mail</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@email.com" /><label htmlFor="password">Senha</label><input id="password" type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" /><button className="primary-button auth-submit" disabled={authBusy}>{authBusy ? "Aguarde..." : authMode === "login" ? "Entrar" : "Criar conta"}</button>{authMessage && <p className="form-message" role="status">{authMessage}</p>}{authMode === "login" && <div className="auth-help"><button type="button" onClick={() => void requestPasswordReset()}>Esqueci minha senha</button><button type="button" onClick={() => void resendConfirmation()}>Reenviar e-mail de confirmação</button></div>}<p className="auth-switch">{authMode === "login" ? "Ainda não tem uma conta?" : "Já possui uma conta?"} <button type="button" onClick={() => { setAuthMode(authMode === "login" ? "signup" : "login"); setAuthMessage(""); }}>{authMode === "login" ? "Criar conta" : "Fazer login"}</button></p></form></main>;
 
   return <main className="app-shell">
     <aside className="sidebar"><div className="brand"><span className="brand-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></div><div className="workspace-label">ESPAÇO PESSOAL</div><nav><a className="nav-item active" href="#"><span>◷</span> Meu dia</a><a className="nav-item" href="#tarefas"><span>✓</span> Tarefas</a><a className="nav-item" href="#agenda"><span>▦</span> Agenda</a><a className="nav-item" href="#projetos"><span>▤</span> Projetos</a><a className="nav-item" href="#habitos"><span>✳</span> Hábitos</a><a className="nav-item" href="#notas"><span>▧</span> Anotações</a></nav><div className="sidebar-bottom"><div className="quote">“Pequenos passos todos os dias constroem grandes mudanças.”</div><div className="profile"><div className="avatar">{(user.email?.[0] ?? "U").toUpperCase()}</div><div><strong>{user.email}</strong><small>Conta pessoal</small></div><button className="more" onClick={signOut} title="Sair">Sair</button></div></div></aside>
