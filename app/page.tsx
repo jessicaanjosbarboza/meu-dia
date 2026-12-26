@@ -1,0 +1,32 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Task = { id: number; title: string; time: string; done: boolean; priority: "Alta" | "Média" | "Baixa" };
+const initialTasks: Task[] = [
+  { id: 1, title: "Revisar prioridades da semana", time: "09:00", done: true, priority: "Média" },
+  { id: 2, title: "Finalizar planejamento do projeto", time: "10:30", done: false, priority: "Alta" },
+  { id: 3, title: "Estudar 30 minutos", time: "14:00", done: false, priority: "Média" },
+  { id: 4, title: "Organizar anotações", time: "16:00", done: false, priority: "Baixa" },
+];
+const dateLabel = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+
+export default function Home() {
+  const [tasks, setTasks] = useState(initialTasks);
+  const [newTask, setNewTask] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const completed = tasks.filter(t => t.done).length;
+  const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  const remaining = useMemo(() => tasks.filter(t => !t.done), [tasks]);
+  function addTask(e: React.FormEvent) { e.preventDefault(); if (!newTask.trim()) return; setTasks([...tasks, { id: Date.now(), title: newTask.trim(), time: "Sem horário", done: false, priority: "Média" }]); setNewTask(""); setShowForm(false); }
+  return <main className="app-shell">
+    <aside className="sidebar"><div className="brand"><span className="brand-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></div><div className="workspace-label">ESPAÇO PESSOAL</div><nav><a className="nav-item active" href="#"><span>◷</span> Meu dia</a><a className="nav-item" href="#tarefas"><span>✓</span> Tarefas</a><a className="nav-item" href="#agenda"><span>▦</span> Agenda</a><a className="nav-item" href="#projetos"><span>▤</span> Projetos</a><a className="nav-item" href="#habitos"><span>✳</span> Hábitos</a><a className="nav-item" href="#notas"><span>▧</span> Anotações</a></nav><div className="sidebar-bottom"><div className="quote">“Pequenos passos todos os dias constroem grandes mudanças.”</div><div className="profile"><div className="avatar">J</div><div><strong>Meu espaço</strong><small>Organização pessoal</small></div><span className="more">···</span></div></div></aside>
+    <section className="main-content"><header className="topbar"><div className="breadcrumb">Visão geral <span>/</span> <b>Meu dia</b></div><div className="top-actions"><button className="icon-button" aria-label="Notificações">♧</button><div className="avatar small">J</div></div></header>
+    <div className="content-wrap"><div className="welcome-row"><div><p className="eyebrow">{dateLabel}</p><h1>Bom dia! <span>☀</span></h1><p className="subtitle">Um passo de cada vez. Vamos organizar seu dia?</p></div><button className="primary-button" onClick={() => setShowForm(!showForm)}>＋ Nova tarefa</button></div>
+    {showForm && <form className="new-task-form" onSubmit={addTask}><input autoFocus value={newTask} onChange={e => setNewTask(e.target.value)} placeholder="O que você precisa fazer?" /><button className="primary-button" type="submit">Adicionar</button><button type="button" className="cancel-button" onClick={() => setShowForm(false)}>Cancelar</button></form>}
+    <div className="stats-grid"><article className="stat-card"><div className="stat-top"><span>Suas tarefas</span><span className="stat-icon lavender">✓</span></div><strong>{tasks.length}</strong><small>tarefas planejadas</small></article><article className="stat-card"><div className="stat-top"><span>Concluídas</span><span className="stat-icon mint">✦</span></div><strong>{completed}</strong><small>você está avançando</small></article><article className="stat-card"><div className="stat-top"><span>Pendentes</span><span className="stat-icon peach">◷</span></div><strong>{remaining.length}</strong><small>no seu radar</small></article><article className="stat-card progress-card"><div className="stat-top"><span>Seu progresso</span><span className="progress-value">{progress}%</span></div><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><small>Continue assim. Você consegue!</small></article></div>
+    <div className="dashboard-grid"><section className="panel tasks-panel" id="tarefas"><div className="panel-heading"><div><h2>Prioridades de hoje</h2><p>O que merece sua atenção?</p></div><button className="text-button" onClick={() => setShowForm(true)}>＋ Adicionar</button></div><div className="task-list">{tasks.map(task => <div className={`task-row ${task.done ? "is-done" : ""}`} key={task.id}><button className={`check ${task.done ? "checked" : ""}`} onClick={() => setTasks(tasks.map(t => t.id === task.id ? {...t, done: !t.done} : t))} aria-label={task.done ? "Marcar como pendente" : "Concluir tarefa"}>{task.done ? "✓" : ""}</button><div className="task-copy"><strong>{task.title}</strong><small>◷ {task.time}</small></div><span className={`priority ${task.priority.toLowerCase()}`}>{task.priority}</span></div>)}</div><div className="panel-footer">{completed} de {tasks.length} tarefas concluídas <span>{progress}%</span></div></section>
+    <section className="panel agenda-panel" id="agenda"><div className="panel-heading"><div><h2>Próximos compromissos</h2><p>Tenha seus horários à vista</p></div><span className="calendar-icon">▦</span></div><div className="empty-state"><div className="empty-illustration">☼</div><strong>Sua agenda começa aqui</strong><p>Adicione eventos e compromissos para visualizar sua programação.</p><button className="outline-button" onClick={() => alert("A agenda será conectada ao Supabase na próxima etapa.")}>＋ Novo evento</button></div></section></div>
+    <div className="bottom-grid"><section className="mini-panel" id="projetos"><span className="mini-icon lavender">▤</span><div><strong>Projetos</strong><small>Organize objetivos maiores em etapas.</small></div><span className="arrow">→</span></section><section className="mini-panel" id="habitos"><span className="mini-icon mint">✳</span><div><strong>Hábitos</strong><small>Construa constância, um dia por vez.</small></div><span className="arrow">→</span></section><section className="mini-panel" id="notas"><span className="mini-icon peach">▧</span><div><strong>Anotações</strong><small>Guarde ideias e pensamentos.</small></div><span className="arrow">→</span></section></div>
+    <footer>Feito para deixar seus dias mais leves. <span>meu dia<span className="brand-dot">.</span></span></footer></div></section></main>;
+}
