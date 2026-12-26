@@ -35,6 +35,10 @@ export default function Home() {
   const [newHabit,setNewHabit]=useState("");
   const [newNoteTitle,setNewNoteTitle]=useState("");
   const [newNoteContent,setNewNoteContent]=useState("");
+  const [editingNoteId,setEditingNoteId]=useState<string|null>(null);
+  const [editingNoteTitle,setEditingNoteTitle]=useState("");
+  const [editingNoteContent,setEditingNoteContent]=useState("");
+  const [savingNote,setSavingNote]=useState(false);
   const [newTask, setNewTask] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
@@ -199,7 +203,8 @@ export default function Home() {
   async function renameEvent(ev:EventRow){if(!supabase||!user)return;const title=window.prompt("Editar compromisso",ev.title)?.trim();if(!title||title===ev.title)return;const {error}=await supabase.from("events").update({title}).eq("id",ev.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setEvents(v=>v.map(x=>x.id===ev.id?{...x,title}:x));}
   async function renameProject(p:ProjectRow){if(!supabase||!user)return;const name=window.prompt("Editar projeto",p.name)?.trim();if(!name||name===p.name)return;const {error}=await supabase.from("projects").update({name}).eq("id",p.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setProjects(v=>v.map(x=>x.id===p.id?{...x,name}:x));}
   async function renameHabit(h:HabitRow){if(!supabase||!user)return;const name=window.prompt("Editar hábito",h.name)?.trim();if(!name||name===h.name)return;const {error}=await supabase.from("habits").update({name}).eq("id",h.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setHabits(v=>v.map(x=>x.id===h.id?{...x,name}:x));}
-  async function editNote(n:NoteRow){if(!supabase||!user)return;const title=window.prompt("Título da nota",n.title)?.trim();if(!title)return;const content=window.prompt("Conteúdo da nota",n.content??"");if(content===null)return;const {error}=await supabase.from("notes").update({title,content}).eq("id",n.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setNotes(v=>v.map(x=>x.id===n.id?{...x,title,content}:x));}
+  function editNote(n:NoteRow){setEditingNoteId(n.id);setEditingNoteTitle(n.title);setEditingNoteContent(n.content??"");setAppError("");}
+  async function saveNoteEdit(n:NoteRow){if(!supabase||!user||!editingNoteTitle.trim())return;setSavingNote(true);setAppError("");const title=editingNoteTitle.trim();const content=editingNoteContent;const {error}=await supabase.from("notes").update({title,content}).eq("id",n.id).eq("user_id",user.id);setSavingNote(false);if(error){setAppError(error.message);return;}setNotes(v=>v.map(x=>x.id===n.id?{...x,title,content}:x));setEditingNoteId(null);setEditingNoteTitle("");setEditingNoteContent("");}
 
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
 
@@ -282,7 +287,7 @@ export default function Home() {
       {activeTab === "mais" && extraSection === "notes" && <>
         <section className="page-intro"><p className="eyebrow">IDEIAS QUE MERECEM SER GUARDADAS</p><h1>Notas<span>.</span></h1><p>Registre lembretes e pensamentos.</p></section><button className="quiet-button" onClick={()=>setExtraSection("menu")}>← Voltar</button>
         <form className="life-form" onSubmit={createNote}><h3>Nova nota</h3><input value={newNoteTitle} onChange={e=>setNewNoteTitle(e.target.value)} placeholder="Título da nota" required/><textarea value={newNoteContent} onChange={e=>setNewNoteContent(e.target.value)} placeholder="Escreva sua nota..." rows={4}/><button className="button-primary">Salvar nota</button></form>
-        <section className="content-panel">{notes.length?notes.map(n=><article className="note-item" key={n.id}><div><strong>{n.title}</strong><p>{n.content}</p></div><button className="quiet-button" onClick={()=>void editNote(n)}>Editar</button><button className="quiet-button" onClick={()=>void deleteNote(n)}>Excluir</button></article>):<div className="empty-copy">Nenhuma nota salva.</div>}</section>
+        <section className="content-panel">{notes.length?notes.map(n=><article className="note-item" key={n.id}>{editingNoteId===n.id?<div className="note-editor"><label>Título</label><input value={editingNoteTitle} onChange={e=>setEditingNoteTitle(e.target.value)} placeholder="Título da nota" required/><label>Texto da nota</label><textarea value={editingNoteContent} onChange={e=>setEditingNoteContent(e.target.value)} placeholder="Escreva o conteúdo completo da sua nota..." rows={7}/><div className="note-editor-actions"><button type="button" className="quiet-button" onClick={()=>{setEditingNoteId(null);setEditingNoteTitle("");setEditingNoteContent("");}}>Cancelar</button><button type="button" className="button-primary" disabled={savingNote||!editingNoteTitle.trim()} onClick={()=>void saveNoteEdit(n)}>{savingNote?"Salvando...":"Salvar alterações"}</button></div></div>:<><div className="note-item-copy"><strong>{n.title}</strong><p>{n.content}</p></div><button type="button" className="quiet-button" onClick={()=>editNote(n)}>Editar</button><button type="button" className="quiet-button" onClick={()=>void deleteNote(n)}>Excluir</button></>}</article>):<div className="empty-copy">Nenhuma nota salva.</div>}</section>
       </>}
       {activeTab === "mais" && extraSection === "menu" && <>
         <section className="page-intro more-intro"><p className="eyebrow">MEU ESPAÇO</p><h1>Mais<span>.</span></h1><p>Suas ferramentas e configurações.</p></section>
