@@ -257,3 +257,56 @@ html[data-theme="dark"] .more-privacy{background:#39332d;color:#c8b49a}
 .task-editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;flex-wrap:wrap;margin-top:4px}
 .task-editor-actions button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){.task-editor-actions{justify-content:stretch}.task-editor-actions button{flex:1}}
+
+
+/* Sistema unificado de formulários e editores — mobile first */
+.life-form,.task-editor,.note-editor,.unified-editor{
+ box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+}
+.life-form{gap:13px;padding:clamp(15px,4vw,22px);overflow:hidden}
+.life-form input,.life-form textarea,.task-editor input,.task-editor textarea,.note-editor input,.note-editor textarea,.unified-editor input,.unified-editor textarea{
+ box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:46px;
+ padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+ background:var(--surface-soft);color:var(--ink);font:inherit;font-size:14px;
+ line-height:1.45;outline:none;appearance:none;-webkit-appearance:none;
+}
+.life-form textarea,.task-editor textarea,.note-editor textarea,.unified-editor textarea{min-height:120px;resize:vertical}
+.life-form input:focus,.life-form textarea:focus,.task-editor input:focus,.task-editor textarea:focus,.note-editor input:focus,.note-editor textarea:focus,.unified-editor input:focus,.unified-editor textarea:focus{
+ border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)
+}
+.life-form label,.task-editor label,.note-editor label,.unified-editor label{
+ display:block;margin:2px 0 -5px;color:var(--muted);font-size:11px;font-weight:700
+}
+.form-actions,.task-editor-actions,.note-editor-actions,.unified-editor-actions{
+ display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;width:100%;min-width:0;margin-top:5px
+}
+.form-actions button,.task-editor-actions button,.note-editor-actions button,.unified-editor-actions button{
+ min-height:44px;max-width:100%;white-space:normal
+}
+.planner-event-wrap{width:100%;min-width:0;border-bottom:1px solid var(--line)}
+.planner-event-wrap:last-child{border-bottom:0}
+.planner-event-wrap>.planner-event{border:0}
+.unified-editor{display:flex;flex-direction:column;gap:10px;padding:16px;margin:8px 0;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft)}
+.editor-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:3px}
+.editor-heading strong{font:700 14px Manrope;color:var(--ink)}
+.editor-heading span{font-size:10px;line-height:1.45;color:var(--muted)}
+.note-item:has(.note-editor){padding:0}
+.note-item:has(.note-editor) .note-editor{padding:16px}
+.work-task-wrap:has(.task-editor){padding:0 12px}
+html[data-theme="dark"] .life-form input,html[data-theme="dark"] .life-form textarea,html[data-theme="dark"] .task-editor input,html[data-theme="dark"] .task-editor textarea,html[data-theme="dark"] .note-editor input,html[data-theme="dark"] .note-editor textarea,html[data-theme="dark"] .unified-editor input,html[data-theme="dark"] .unified-editor textarea{background:#302d39;border-color:#494552;color:var(--ink)}
+@media(max-width:600px){
+ .life-form{padding:15px;border-radius:16px;gap:11px}
+ .life-form input,.life-form textarea,.task-editor input,.task-editor textarea,.note-editor input,.note-editor textarea,.unified-editor input,.unified-editor textarea{font-size:16px;min-height:48px;padding:12px}
+ .life-form textarea,.task-editor textarea,.note-editor textarea,.unified-editor textarea{min-height:132px}
+ .form-actions,.task-editor-actions,.note-editor-actions,.unified-editor-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .form-actions button,.task-editor-actions button,.note-editor-actions button,.unified-editor-actions button{width:100%;min-height:46px;padding:11px 9px;font-size:11px}
+ .task-editor{padding:14px 0}
+ .note-editor{padding:14px}
+ .unified-editor{padding:14px;border-radius:14px;margin:7px 0}
+ .planner-event{min-width:0;flex-wrap:wrap}
+ .planner-event>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+ .form-actions,.task-editor-actions,.note-editor-actions,.unified-editor-actions{grid-template-columns:1fr}
+ .form-actions button,.task-editor-actions button,.note-editor-actions button,.unified-editor-actions button{width:100%}
+}
