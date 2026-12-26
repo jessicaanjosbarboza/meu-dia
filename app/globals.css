@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .theme-toggle{font-size:17px}
 .profile-chip{padding:3px}
 .avatar,.account-avatar{width:29px;height:29px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-strong);font-weight:700;font-size:12px}
-.life-content{width:min(100% - 60px,760px);padding:38px 0 35px;display:flex;flex-direction:column;gap:20px}
+.life-content{width:min(760px,calc(100% - 60px));padding:38px 0 35px;display:flex;flex-direction:column;gap:20px}
 .eyebrow,.section-kicker{margin:0;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:1.25px;text-transform:uppercase}
 .hero-intro{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px 2px 4px}
 .hero-intro h1,.page-intro h1{margin:8px 0 0;font:800 clamp(30px,5vw,42px)/1.1 Manrope,sans-serif;letter-spacing:-1.8px}
