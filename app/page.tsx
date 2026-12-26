@@ -76,6 +76,10 @@ export default function Home() {
   const [versionUpdated, setVersionUpdated] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState("");
+  const [cropSource, setCropSource] = useState("");
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropX, setCropX] = useState(50);
+  const [cropY, setCropY] = useState(50);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("meu-dia-theme");
@@ -267,38 +271,46 @@ export default function Home() {
   async function uploadAvatar(file: File | null) {
     if (!supabase || !user || !file) return;
     setAvatarNotice("");
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setAvatarNotice("Escolha uma imagem JPG, PNG ou WebP.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setAvatarNotice("A imagem deve ter no máximo 5 MB.");
-      return;
-    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setAvatarNotice("Escolha uma imagem JPG, PNG ou WebP."); return; }
+    if (file.size > 5 * 1024 * 1024) { setAvatarNotice("A imagem recortada excedeu 5 MB."); return; }
     setUploadingAvatar(true);
-    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const nextPath = `${user.id}/${Date.now()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from("avatars").upload(nextPath, file, {
-      contentType: file.type,
-      cacheControl: "3600",
-      upsert: false,
-    });
-    if (uploadError) {
-      setAvatarNotice(uploadError.message);
-      setUploadingAvatar(false);
-      return;
-    }
+    const nextPath = `${user.id}/${Date.now()}.jpg`;
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(nextPath, file, { contentType: "image/jpeg", cacheControl: "3600", upsert: false });
+    if (uploadError) { setAvatarNotice(uploadError.message); setUploadingAvatar(false); return; }
     const { data, error: profileError } = await supabase.auth.updateUser({ data: { avatar_path: nextPath } });
-    if (profileError || !data.user) {
-      await supabase.storage.from("avatars").remove([nextPath]);
-      setAvatarNotice(profileError?.message ?? "Não foi possível atualizar o perfil.");
-      setUploadingAvatar(false);
-      return;
-    }
+    if (profileError || !data.user) { await supabase.storage.from("avatars").remove([nextPath]); setAvatarNotice(profileError?.message ?? "Não foi possível atualizar o perfil."); setUploadingAvatar(false); return; }
     setUser(data.user);
     if (avatarPath) await supabase.storage.from("avatars").remove([avatarPath]);
     setAvatarNotice("Foto de perfil atualizada.");
     setUploadingAvatar(false);
+  }
+
+  function openAvatarCrop(file: File | null) {
+    if (!file) return;
+    setAvatarNotice("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setAvatarNotice("Escolha uma imagem JPG, PNG ou WebP."); return; }
+    if (file.size > 15 * 1024 * 1024) { setAvatarNotice("A imagem original deve ter no máximo 15 MB."); return; }
+    setCropZoom(1); setCropX(50); setCropY(50);
+    setCropSource(URL.createObjectURL(file));
+  }
+
+  async function saveAvatarCrop() {
+    if (!cropSource) return;
+    setUploadingAvatar(true);
+    try {
+      const image = new Image(); image.src = cropSource; await image.decode();
+      const side = Math.min(image.naturalWidth, image.naturalHeight) / cropZoom;
+      const sx = (image.naturalWidth - side) * (cropX / 100);
+      const sy = (image.naturalHeight - side) * (cropY / 100);
+      const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 640;
+      const context = canvas.getContext("2d"); if (!context) throw new Error("Não foi possível preparar o recorte.");
+      context.imageSmoothingEnabled = true; context.imageSmoothingQuality = "high";
+      context.drawImage(image, sx, sy, side, side, 0, 0, 640, 640);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Falha ao gerar a imagem.")), "image/jpeg", 0.9));
+      const croppedFile = new File([blob], "foto-perfil.jpg", { type: "image/jpeg" });
+      await uploadAvatar(croppedFile);
+      URL.revokeObjectURL(cropSource); setCropSource("");
+    } catch (error) { setAvatarNotice(error instanceof Error ? error.message : "Não foi possível recortar a imagem."); setUploadingAvatar(false); }
   }
 
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
@@ -322,7 +334,7 @@ export default function Home() {
       {appError && <p className="form-message error-message">{appError}</p>}
       {activeTab === "agora" && <>
         <section className="hero-intro">
-          <div><p className="eyebrow">{dateLabel}</p><h1>{greeting},<br/><span>vamos com calma.</span></h1><p className="hero-subtitle">Um dia de cada vez. Escolha o que merece sua atenção.</p></div>
+          <div><div className="home-identity">{avatarUrl ? <img className="home-identity-photo" src={avatarUrl} alt="Foto de Jessica Barboza" /> : <span className="home-identity-fallback">J</span>}<strong>Jessica Barboza</strong></div><p className="eyebrow">{dateLabel}</p><h1>{greeting},<br/><span>vamos com calma.</span></h1><p className="hero-subtitle">Um dia de cada vez. Escolha o que merece sua atenção.</p></div>
           <div className="day-orbit" style={{"--progress":`${progress*3.6}deg`} as React.CSSProperties}><div className="orbit-inner"><strong>{progress}%</strong><small>do dia</small></div></div>
         </section>
         <section className="daily-summary">
@@ -408,12 +420,23 @@ export default function Home() {
           <div className="more-profile-avatar">{avatarUrl ? <img className="avatar-photo" src={avatarUrl} alt="Foto do perfil" /> : (user.email?.[0]??"U").toUpperCase()}</div>
           <div className="more-profile-text"><span>SESSÃO ATIVA</span><strong>{user.email}</strong><button className="more-profile-change" type="button" onClick={() => document.getElementById("profile-photo-input")?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? "Enviando foto…" : avatarUrl ? "Alterar foto" : "Adicionar foto"}</button></div>
           <button className="more-profile-exit" onClick={signOut}>Sair ↗</button>
-          <input id="profile-photo-input" className="profile-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { void uploadAvatar(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = ""; }} />
+          <input id="profile-photo-input" className="profile-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { openAvatarCrop(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = ""; }} />
         </section>
         {avatarNotice && <p className="profile-photo-notice" role="status">{avatarNotice}</p>}
         <div className="more-footer-brand"><p className="more-footer-note">MEU DIA <span>·</span> UM DIA DE CADA VEZ</p><span className="more-footer-version" title="Versão atual do aplicativo">Versão {appVersion}</span></div>
       </>}    </div>
 
+    {cropSource && <div className="avatar-crop-backdrop" role="dialog" aria-modal="true" aria-labelledby="avatar-crop-title">
+      <section className="avatar-crop-dialog">
+        <div className="avatar-crop-heading"><div><span className="eyebrow">PERSONALIZAR PERFIL</span><h2 id="avatar-crop-title">Ajustar foto</h2></div><button type="button" className="avatar-crop-close" onClick={() => { URL.revokeObjectURL(cropSource); setCropSource(""); }} aria-label="Fechar">×</button></div>
+        <p className="avatar-crop-help">Ajuste o enquadramento da imagem antes de salvar.</p>
+        <div className="avatar-crop-preview"><img src={cropSource} alt="Prévia do recorte" style={{objectPosition: `${cropX}% ${cropY}%`, transform: `scale(${cropZoom})`}} /></div>
+        <label className="avatar-crop-control">Zoom <span>{cropZoom.toFixed(1)}×</span><input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={event => setCropZoom(Number(event.target.value))} /></label>
+        <label className="avatar-crop-control">Horizontal <span>{cropX}%</span><input type="range" min="0" max="100" value={cropX} onChange={event => setCropX(Number(event.target.value))} /></label>
+        <label className="avatar-crop-control">Vertical <span>{cropY}%</span><input type="range" min="0" max="100" value={cropY} onChange={event => setCropY(Number(event.target.value))} /></label>
+        <div className="avatar-crop-actions"><button type="button" className="avatar-crop-cancel" onClick={() => { URL.revokeObjectURL(cropSource); setCropSource(""); }}>Cancelar</button><button type="button" className="avatar-crop-save" onClick={() => void saveAvatarCrop()} disabled={uploadingAvatar}>{uploadingAvatar ? "Salvando…" : "Salvar foto"}</button></div>
+      </section>
+    </div>}
     <nav className="bottom-nav" aria-label="Navegação principal">
       <button className={activeTab==="agora"?"active":""} onClick={()=>{setActiveTab("agora");setFocusMode(false);}}><span>◷</span><small>Agora</small></button>
       <button className={activeTab==="planejar"?"active":""} onClick={()=>{setActiveTab("planejar");setFocusMode(false);}}><span>▦</span><small>Planejar</small></button>
