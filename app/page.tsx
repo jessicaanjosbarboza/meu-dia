@@ -285,11 +285,30 @@ export default function Home() {
         <section className="content-panel">{notes.length?notes.map(n=><article className="note-item" key={n.id}><div><strong>{n.title}</strong><p>{n.content}</p></div><button className="quiet-button" onClick={()=>void editNote(n)}>Editar</button><button className="quiet-button" onClick={()=>void deleteNote(n)}>Excluir</button></article>):<div className="empty-copy">Nenhuma nota salva.</div>}</section>
       </>}
       {activeTab === "mais" && extraSection === "menu" && <>
-        <section className="page-intro"><p className="eyebrow">SEU ESPAÇO, SUAS REGRAS</p><h1>Mais<span>.</span></h1><p>Preferências e acesso à sua conta.</p></section>
-        <section className="content-panel account-panel"><div className="account-avatar">{(user.email?.[0]??"U").toUpperCase()}</div><div><strong>{user.email}</strong><small>Conta pessoal</small></div><button className="quiet-button" onClick={signOut}>Sair da conta ↗</button></section>
-        <section className="content-panel settings-list"><div><span>▧</span><div><strong>Projetos</strong><small>{projects.length} projetos cadastrados</small></div><button type="button" className="settings-theme-button" onClick={()=>setExtraSection("projects")}>Abrir</button></div><div><span>↻</span><div><strong>Hábitos</strong><small>{habits.length} hábitos cadastrados</small></div><button type="button" className="settings-theme-button" onClick={()=>setExtraSection("habits")}>Abrir</button></div><div><span>▤</span><div><strong>Notas</strong><small>{notes.length} notas salvas</small></div><button type="button" className="settings-theme-button" onClick={()=>setExtraSection("notes")}>Abrir</button></div><div><span>◐</span><div><strong>Aparência</strong><small>{theme === "dark" ? "Tema escuro ativado" : "Tema claro ativado"}</small></div><button type="button" className="settings-theme-button" onClick={() => setTheme(current => current === "light" ? "dark" : "light")}>{theme === "light" ? "Ativar escuro" : "Ativar claro"}</button></div><div><span>▣</span><div><strong>Instalar aplicativo</strong><small>Adicione o Meu Dia à tela inicial.</small></div><InstallAppButton/></div><div><span>◈</span><div><strong>Privacidade dos dados</strong><small>Seus registros são protegidos por autenticação.</small></div></div><div><span>✦</span><div><strong>Uma rotina mais leve</strong><small>Organize sem transformar tudo em obrigação.</small></div></div></section>
-      </>}
-    </div>
+        <section className="page-intro more-intro"><p className="eyebrow">SEU ESPAÇO PESSOAL</p><h1>Mais<span>.</span></h1><p>Atalhos, ferramentas e preferências do seu dia.</p></section>
+        <section className="more-account">
+          <div className="more-account-avatar">{(user.email?.[0]??"U").toUpperCase()}</div>
+          <div className="more-account-copy"><span>SUA CONTA</span><strong>{user.email}</strong><small>Conta pessoal</small></div>
+          <button className="more-signout" onClick={signOut}>Sair <span>↗</span></button>
+        </section>
+        <section className="more-group">
+          <div className="more-group-heading"><span>ORGANIZAÇÃO</span><small>Gerencie seu espaço</small></div>
+          <div className="more-tools-grid">
+            <button className="more-tool" onClick={()=>setExtraSection("projects")}><span className="more-tool-icon projects-icon">▧</span><span className="more-tool-copy"><strong>Projetos</strong><small>{projects.length} cadastrados</small></span><span className="more-chevron">›</span></button>
+            <button className="more-tool" onClick={()=>setExtraSection("habits")}><span className="more-tool-icon habits-icon">↻</span><span className="more-tool-copy"><strong>Hábitos</strong><small>{habits.length} cadastrados</small></span><span className="more-chevron">›</span></button>
+            <button className="more-tool" onClick={()=>setExtraSection("notes")}><span className="more-tool-icon notes-icon">▤</span><span className="more-tool-copy"><strong>Notas</strong><small>{notes.length} salvas</small></span><span className="more-chevron">›</span></button>
+          </div>
+        </section>
+        <section className="more-group">
+          <div className="more-group-heading"><span>PREFERÊNCIAS</span><small>Personalize o aplicativo</small></div>
+          <div className="more-preferences">
+            <div className="more-preference-row"><span className="more-preference-icon">◐</span><div><strong>Aparência</strong><small>{theme === "dark" ? "Tema escuro ativado" : "Tema claro ativado"}</small></div><button type="button" className="more-preference-action" onClick={() => setTheme(current => current === "light" ? "dark" : "light")}>{theme === "light" ? "Escuro" : "Claro"}</button></div>
+            <div className="more-preference-row"><span className="more-preference-icon">↓</span><div><strong>Instalar aplicativo</strong><small>Adicione à tela inicial do celular</small></div><InstallAppButton/></div>
+            <div className="more-preference-row"><span className="more-preference-icon">◈</span><div><strong>Privacidade</strong><small>Seus dados são protegidos por conta</small></div><span className="more-secure-label">Protegido</span></div>
+          </div>
+        </section>
+        <p className="more-footer-note">MEU DIA <span>·</span> UM DIA DE CADA VEZ</p>
+      </>}    </div>
 
     <nav className="bottom-nav" aria-label="Navegação principal">
       <button className={activeTab==="agora"?"active":""} onClick={()=>{setActiveTab("agora");setFocusMode(false);}}><span>◷</span><small>Agora</small></button>
