@@ -169,3 +169,18 @@ html[data-theme="dark"] .evolution-hero{background:#292538}
 html[data-theme="dark"] .install-button{background:#292538;border-color:#403952;color:#d4cbf4}
 html[data-theme="dark"] .install-message{background:#211e2c;border-color:#403952;color:#d4cbf4}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Componentes de gestão: formulários e notas */
+.life-form textarea{width:100%;min-height:112px;resize:vertical;border:1px solid var(--life-line);border-radius:12px;padding:13px 14px;background:#fff;color:var(--life-ink);font:inherit;font-size:13px;line-height:1.5;outline:none}
+.life-form textarea:focus{border-color:var(--life-purple);box-shadow:0 0 0 3px #7865d81a}
+.note-item{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid var(--life-line)}
+.note-item:last-child{border-bottom:0}
+.note-item>div{min-width:0;flex:1}
+.note-item strong{display:block;color:var(--life-ink);font-size:13px}
+.note-item p{margin:7px 0 0;color:var(--life-muted);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.task-delete{padding:4px 8px;font-size:17px;line-height:1}
+html[data-theme="dark"] .life-form textarea{background:#191722;border-color:#40394f;color:#f0edf8}
+html[data-theme="dark"] .note-item{border-color:#373244}
+html[data-theme="dark"] .note-item strong{color:#eeeaf7}
+html[data-theme="dark"] .note-item p{color:#aaa3bb}
