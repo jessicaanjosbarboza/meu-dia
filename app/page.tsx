@@ -72,10 +72,41 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<"agora" | "planejar" | "fazer" | "evoluir" | "mais">("agora");
   const [focusMode, setFocusMode] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [appVersion, setAppVersion] = useState("v0.1.0");
+  const [versionUpdated, setVersionUpdated] = useState(false);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("meu-dia-theme");
     if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let lastVersion = "";
+    const checkVersion = async () => {
+      try {
+        const response = await fetch("/api/version", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json() as { version?: string };
+        if (!active || !data.version) return;
+        if (lastVersion && lastVersion !== data.version) setVersionUpdated(true);
+        lastVersion = data.version;
+        setAppVersion(data.version);
+      } catch {
+        // A versão atual permanece visível se a rede estiver indisponível.
+      }
+    };
+    void checkVersion();
+    const interval = window.setInterval(checkVersion, 30000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void checkVersion();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -242,8 +273,7 @@ export default function Home() {
 
   return <main className={`app-shell life-shell ${focusMode ? "focus-active" : ""}`} data-theme={theme}>
     <header className="life-header">
-      <a className="life-brand" href="#" aria-label="Meu Dia início"><span className="life-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></a>
-      <div className="header-date"><span className="live-dot" /> SEU ESPAÇO PESSOAL</div>
+      <div className="header-brand-group"><a className="life-brand" href="#" aria-label="Meu Dia início"><span className="life-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></a><div className="app-version" title="A versão é consultada automaticamente a cada 30 segundos"><span className="live-dot" />{appVersion}{versionUpdated && <span className="version-updated">nova versão</span>}</div></div>
       <div className="header-actions"><button type="button" className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"} title={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"}>{theme === "light" ? "☾" : "☀"}</button><InstallAppButton /><button className="profile-chip" onClick={() => setActiveTab("mais")} aria-label="Abrir perfil"><span className="avatar">{(user.email?.[0] ?? "U").toUpperCase()}</span></button></div>
     </header>
 
