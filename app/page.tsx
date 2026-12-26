@@ -285,30 +285,33 @@ export default function Home() {
         <section className="content-panel">{notes.length?notes.map(n=><article className="note-item" key={n.id}><div><strong>{n.title}</strong><p>{n.content}</p></div><button className="quiet-button" onClick={()=>void editNote(n)}>Editar</button><button className="quiet-button" onClick={()=>void deleteNote(n)}>Excluir</button></article>):<div className="empty-copy">Nenhuma nota salva.</div>}</section>
       </>}
       {activeTab === "mais" && extraSection === "menu" && <>
-        <section className="page-intro more-intro"><p className="eyebrow">SEU ESPAÇO PESSOAL</p><h1>Mais<span>.</span></h1><p>Atalhos, ferramentas e preferências do seu dia.</p></section>
-        <section className="more-account">
-          <div className="more-account-avatar">{(user.email?.[0]??"U").toUpperCase()}</div>
-          <div className="more-account-copy"><span>SUA CONTA</span><strong>{user.email}</strong><small>Conta pessoal</small></div>
-          <button className="more-signout" onClick={signOut}>Sair <span>↗</span></button>
-        </section>
-        <section className="more-group">
-          <div className="more-group-heading"><span>ORGANIZAÇÃO</span><small>Gerencie seu espaço</small></div>
-          <div className="more-tools-grid">
-            <button className="more-tool" onClick={()=>setExtraSection("projects")}><span className="more-tool-icon projects-icon">▧</span><span className="more-tool-copy"><strong>Projetos</strong><small>{projects.length} cadastrados</small></span><span className="more-chevron">›</span></button>
-            <button className="more-tool" onClick={()=>setExtraSection("habits")}><span className="more-tool-icon habits-icon">↻</span><span className="more-tool-copy"><strong>Hábitos</strong><small>{habits.length} cadastrados</small></span><span className="more-chevron">›</span></button>
-            <button className="more-tool" onClick={()=>setExtraSection("notes")}><span className="more-tool-icon notes-icon">▤</span><span className="more-tool-copy"><strong>Notas</strong><small>{notes.length} salvas</small></span><span className="more-chevron">›</span></button>
+        <section className="page-intro more-intro"><p className="eyebrow">MEU ESPAÇO</p><h1>Mais<span>.</span></h1><p>Suas ferramentas e configurações.</p></section>
+
+        <section className="more-section">
+          <div className="more-section-title"><h2>Organização</h2><span>SEU DIA, DO SEU JEITO</span></div>
+          <div className="more-list">
+            <button className="more-row" onClick={()=>setExtraSection("projects")}><span className="more-row-icon more-projects">▧</span><span className="more-row-text"><strong>Projetos</strong><small>Suas iniciativas e entregas</small></span><span className="more-row-count">{projects.length}</span><span className="more-row-arrow">›</span></button>
+            <button className="more-row" onClick={()=>setExtraSection("habits")}><span className="more-row-icon more-habits">↻</span><span className="more-row-text"><strong>Hábitos</strong><small>Rotinas que deseja cultivar</small></span><span className="more-row-count">{habits.length}</span><span className="more-row-arrow">›</span></button>
+            <button className="more-row" onClick={()=>setExtraSection("notes")}><span className="more-row-icon more-notes">▤</span><span className="more-row-text"><strong>Notas</strong><small>Ideias e lembretes salvos</small></span><span className="more-row-count">{notes.length}</span><span className="more-row-arrow">›</span></button>
           </div>
         </section>
-        <section className="more-group">
-          <div className="more-group-heading"><span>PREFERÊNCIAS</span><small>Personalize o aplicativo</small></div>
-          <div className="more-preferences">
-            <div className="more-preference-row"><span className="more-preference-icon">◐</span><div><strong>Aparência</strong><small>{theme === "dark" ? "Tema escuro ativado" : "Tema claro ativado"}</small></div><button type="button" className="more-preference-action" onClick={() => setTheme(current => current === "light" ? "dark" : "light")}>{theme === "light" ? "Escuro" : "Claro"}</button></div>
-            <div className="more-preference-row"><span className="more-preference-icon">↓</span><div><strong>Instalar aplicativo</strong><small>Adicione à tela inicial do celular</small></div><InstallAppButton/></div>
-            <div className="more-preference-row"><span className="more-preference-icon">◈</span><div><strong>Privacidade</strong><small>Seus dados são protegidos por conta</small></div><span className="more-secure-label">Protegido</span></div>
+
+        <section className="more-section">
+          <div className="more-section-title"><h2>Aplicativo</h2><span>PERSONALIZE SUA EXPERIÊNCIA</span></div>
+          <div className="more-list">
+            <div className="more-row more-static"><span className="more-row-icon more-appearance">◐</span><span className="more-row-text"><strong>Aparência</strong><small>{theme === "dark" ? "Modo escuro ativado" : "Modo claro ativado"}</small></span><button type="button" className="more-row-action" onClick={() => setTheme(current => current === "light" ? "dark" : "light")}>{theme === "light" ? "Escuro" : "Claro"}</button></div>
+            <div className="more-row more-static"><span className="more-row-icon more-install">↓</span><span className="more-row-text"><strong>Instalar aplicativo</strong><small>Adicione à tela inicial</small></span><InstallAppButton/></div>
+            <div className="more-row more-static"><span className="more-row-icon more-privacy">◇</span><span className="more-row-text"><strong>Privacidade</strong><small>Seus dados ficam protegidos</small></span><span className="more-row-status">Protegido</span></div>
           </div>
+        </section>
+
+        <section className="more-profile">
+          <div className="more-profile-avatar">{(user.email?.[0]??"U").toUpperCase()}</div>
+          <div className="more-profile-text"><span>SESSÃO ATIVA</span><strong>{user.email}</strong></div>
+          <button className="more-profile-exit" onClick={signOut}>Sair ↗</button>
         </section>
         <p className="more-footer-note">MEU DIA <span>·</span> UM DIA DE CADA VEZ</p>
-      </>}    </div>
+      </>}}    </div>
 
     <nav className="bottom-nav" aria-label="Navegação principal">
       <button className={activeTab==="agora"?"active":""} onClick={()=>{setActiveTab("agora");setFocusMode(false);}}><span>◷</span><small>Agora</small></button>
