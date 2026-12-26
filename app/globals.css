@@ -180,3 +180,51 @@ html[data-theme="dark"] .more-secure-label{background:#2d4034;color:#a9d0b2}
  .more-preference-row small{font-size:8px}
 }
 @media(max-width:360px){.more-tools-grid{grid-template-columns:1fr}.more-tool{min-height:74px;flex-direction:row;align-items:center;justify-content:flex-start}.more-tool-copy{flex:1}.more-chevron{top:50%;bottom:auto;transform:translateY(-50%)}}
+
+
+/* Mais — layout editorial simplificado */
+.more-intro{padding-bottom:4px}
+.more-section{display:flex;flex-direction:column;gap:12px}
+.more-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px}
+.more-section-title h2{margin:0;font:700 17px Manrope;letter-spacing:-.45px;color:var(--ink)}
+.more-section-title>span{font-size:8px;letter-spacing:1px;font-weight:800;color:var(--muted)}
+.more-list{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
+.more-row{width:100%;min-height:76px;display:flex;align-items:center;gap:13px;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;text-decoration:none}
+.more-row:last-child{border-bottom:0}
+button.more-row{cursor:pointer}
+.more-row:active{background:var(--surface-soft)}
+.more-row-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:13px;font-size:18px}
+.more-projects{background:#eeeaf8;color:#7665a9}.more-habits{background:#eaf1e9;color:#64816b}.more-notes{background:#f5eee4;color:#a17c50}
+.more-appearance{background:#eeeaf8;color:#7665a9}.more-install{background:#eaf1e9;color:#64816b}.more-privacy{background:#f2eee9;color:#8b7864}
+.more-row-text{min-width:0;flex:1}
+.more-row-text strong,.more-row-text small{display:block}
+.more-row-text strong{font:700 13px Manrope;letter-spacing:-.2px}
+.more-row-text small{margin-top:4px;color:var(--muted);font-size:10px;line-height:1.3}
+.more-row-count{min-width:27px;height:25px;display:grid;place-items:center;border-radius:9px;background:var(--surface-soft);color:var(--muted);font-size:10px;font-weight:700}
+.more-row-arrow{margin-left:1px;color:var(--muted);font-size:22px;font-weight:300}
+.more-row-action{border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);color:var(--accent-strong);padding:9px 12px;font-size:10px;font-weight:700}
+.more-row-status{padding:6px 9px;border-radius:20px;background:#eaf1e9;color:#64816b;font-size:9px;font-weight:700}
+.more-profile{display:flex;align-items:center;gap:12px;padding:15px 2px 4px;border-top:1px solid var(--line)}
+.more-profile-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;font:800 15px Manrope}
+.more-profile-text{min-width:0;flex:1}
+.more-profile-text span,.more-profile-text strong{display:block}
+.more-profile-text span{font-size:8px;font-weight:800;letter-spacing:1px;color:var(--muted)}
+.more-profile-text strong{margin-top:4px;overflow-wrap:anywhere;font-size:10px;color:var(--ink)}
+.more-profile-exit{border:0;background:transparent;color:var(--muted);font-size:10px;font-weight:700;padding:9px}
+.more-footer-note{margin-top:5px}
+html[data-theme="dark"] .more-projects,html[data-theme="dark"] .more-appearance{background:#383248;color:#c9baf4}
+html[data-theme="dark"] .more-habits,html[data-theme="dark"] .more-install,html[data-theme="dark"] .more-row-status{background:#293a30;color:#a9d0b2}
+html[data-theme="dark"] .more-notes{background:#40372d;color:#d7b88d}
+html[data-theme="dark"] .more-privacy{background:#39332d;color:#c8b49a}
+@media(max-width:600px){
+ .more-section{gap:10px}
+ .more-section-title h2{font-size:16px}
+ .more-section-title>span{font-size:7px;letter-spacing:.7px}
+ .more-row{min-height:70px;padding:10px 12px;gap:11px}
+ .more-row-icon{width:37px;height:37px;flex-basis:37px;border-radius:12px}
+ .more-row-text strong{font-size:12px}
+ .more-row-text small{font-size:9px}
+ .more-row-action{padding:8px 10px;font-size:9px}
+ .more-profile{padding-top:13px}
+}
+@media(max-width:360px){.more-section-title>span{display:none}.more-row{gap:9px;padding-left:10px;padding-right:10px}.more-row-icon{width:34px;height:34px;flex-basis:34px}}
