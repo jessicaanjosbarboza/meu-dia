@@ -74,6 +74,8 @@ export default function Home() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [appVersion, setAppVersion] = useState("v0.1.0");
   const [versionUpdated, setVersionUpdated] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState("");
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("meu-dia-theme");
@@ -155,6 +157,8 @@ export default function Home() {
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [loadData]);
 
+  const avatarPath = typeof user?.user_metadata?.avatar_path === "string" ? user.user_metadata.avatar_path : "";
+  const avatarUrl = avatarPath && supabase ? supabase.storage.from("avatars").getPublicUrl(avatarPath).data.publicUrl : "";
   const completed = tasks.filter(task => task.status === "completed").length;
   const remaining = useMemo(() => tasks.filter(task => task.status !== "completed"), [tasks]);
   const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
@@ -260,6 +264,43 @@ export default function Home() {
   function editNote(n:NoteRow){setEditingNoteId(n.id);setEditingNoteTitle(n.title);setEditingNoteContent(n.content??"");setAppError("");}
   async function saveNoteEdit(n:NoteRow){if(!supabase||!user||!editingNoteTitle.trim())return;setSavingNote(true);setAppError("");const title=editingNoteTitle.trim();const content=editingNoteContent;const {error}=await supabase.from("notes").update({title,content}).eq("id",n.id).eq("user_id",user.id);setSavingNote(false);if(error){setAppError(error.message);return;}setNotes(v=>v.map(x=>x.id===n.id?{...x,title,content}:x));setEditingNoteId(null);setEditingNoteTitle("");setEditingNoteContent("");}
 
+  async function uploadAvatar(file: File | null) {
+    if (!supabase || !user || !file) return;
+    setAvatarNotice("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setAvatarNotice("Escolha uma imagem JPG, PNG ou WebP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarNotice("A imagem deve ter no máximo 5 MB.");
+      return;
+    }
+    setUploadingAvatar(true);
+    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const nextPath = `${user.id}/${Date.now()}.${extension}`;
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(nextPath, file, {
+      contentType: file.type,
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (uploadError) {
+      setAvatarNotice(uploadError.message);
+      setUploadingAvatar(false);
+      return;
+    }
+    const { data, error: profileError } = await supabase.auth.updateUser({ data: { avatar_path: nextPath } });
+    if (profileError || !data.user) {
+      await supabase.storage.from("avatars").remove([nextPath]);
+      setAvatarNotice(profileError?.message ?? "Não foi possível atualizar o perfil.");
+      setUploadingAvatar(false);
+      return;
+    }
+    setUser(data.user);
+    if (avatarPath) await supabase.storage.from("avatars").remove([avatarPath]);
+    setAvatarNotice("Foto de perfil atualizada.");
+    setUploadingAvatar(false);
+  }
+
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
 
   if (!authReady) return <main className="auth-screen"><div className="auth-card">Carregando seu espaço...</div></main>;
@@ -274,7 +315,7 @@ export default function Home() {
   return <main className={`app-shell life-shell ${focusMode ? "focus-active" : ""}`} data-theme={theme}>
     <header className="life-header">
       <div className="header-brand-group"><a className="life-brand" href="#" aria-label="Meu Dia início"><span className="life-mark">m</span><span>meu dia<span className="brand-dot">.</span></span></a></div>
-      <div className="header-actions"><button type="button" className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"} title={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"}>{theme === "light" ? "☾" : "☀"}</button><InstallAppButton /><button className="profile-chip" onClick={() => setActiveTab("mais")} aria-label="Abrir perfil"><span className="avatar">{(user.email?.[0] ?? "U").toUpperCase()}</span></button></div>
+      <div className="header-actions"><button type="button" className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"} title={theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"}>{theme === "light" ? "☾" : "☀"}</button><InstallAppButton /><button className="profile-chip" onClick={() => setActiveTab("mais")} aria-label="Abrir perfil">{avatarUrl ? <img className="avatar-photo avatar-photo-header" src={avatarUrl} alt="Foto do perfil" /> : <span className="avatar">{(user.email?.[0] ?? "U").toUpperCase()}</span>}</button></div>
     </header>
 
     <div className="life-content">
@@ -364,10 +405,12 @@ export default function Home() {
         </section>
 
         <section className="more-profile">
-          <div className="more-profile-avatar">{(user.email?.[0]??"U").toUpperCase()}</div>
-          <div className="more-profile-text"><span>SESSÃO ATIVA</span><strong>{user.email}</strong></div>
+          <div className="more-profile-avatar">{avatarUrl ? <img className="avatar-photo" src={avatarUrl} alt="Foto do perfil" /> : (user.email?.[0]??"U").toUpperCase()}</div>
+          <div className="more-profile-text"><span>SESSÃO ATIVA</span><strong>{user.email}</strong><button className="more-profile-change" type="button" onClick={() => document.getElementById("profile-photo-input")?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? "Enviando foto…" : avatarUrl ? "Alterar foto" : "Adicionar foto"}</button></div>
           <button className="more-profile-exit" onClick={signOut}>Sair ↗</button>
+          <input id="profile-photo-input" className="profile-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { void uploadAvatar(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = ""; }} />
         </section>
+        {avatarNotice && <p className="profile-photo-notice" role="status">{avatarNotice}</p>}
         <div className="more-footer-brand"><p className="more-footer-note">MEU DIA <span>·</span> UM DIA DE CADA VEZ</p><span className="more-footer-version" title="Versão atual do aplicativo">Versão {appVersion}</span></div>
       </>}    </div>
 
