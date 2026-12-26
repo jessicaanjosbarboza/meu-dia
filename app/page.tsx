@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, SupabaseClient, User } from "@supabase/supabase-js";
 
 type TaskRow = { id: string; title: string; description: string | null; status: "pending" | "in_progress" | "completed" | "cancelled"; priority: "low" | "medium" | "high" | "urgent"; due_at: string | null; starts_at: string | null };
-type EventRow = { id: string; title: string; starts_at: string; location: string | null };
+type EventRow = { id: string; title: string; starts_at: string; ends_at: string | null; location: string | null; all_day: boolean };
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const supabase: SupabaseClient | null = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
@@ -23,6 +23,11 @@ export default function Home() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [newTask, setNewTask] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [showEventForm, setShowEventForm] = useState(false);
+  const [newEventTitle, setNewEventTitle] = useState("");
+  const [newEventStart, setNewEventStart] = useState("");
+  const [newEventLocation, setNewEventLocation] = useState("");
+  const [savingEvent, setSavingEvent] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [appError, setAppError] = useState("");
 
@@ -32,7 +37,7 @@ export default function Home() {
     setAppError("");
     const [taskResult, eventResult] = await Promise.all([
       supabase.from("tasks").select("id,title,description,status,priority,due_at,starts_at").eq("user_id", currentUser.id).neq("status", "cancelled").order("created_at", { ascending: false }),
-      supabase.from("events").select("id,title,starts_at,location").eq("user_id", currentUser.id).gte("starts_at", new Date().toISOString()).order("starts_at", { ascending: true }).limit(4),
+      supabase.from("events").select("id,title,starts_at,ends_at,location,all_day").eq("user_id", currentUser.id).gte("starts_at", new Date().toISOString()).order("starts_at", { ascending: true }).limit(4),
     ]);
     if (taskResult.error) setAppError(taskResult.error.message);
     else setTasks(taskResult.data ?? []);
@@ -84,6 +89,31 @@ export default function Home() {
     setTasks(current => [data, ...current]); setNewTask(""); setShowForm(false);
   }
 
+  async function addEvent(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || !user || !newEventTitle.trim() || !newEventStart) return;
+    setSavingEvent(true);
+    setAppError("");
+    const { data, error } = await supabase.from("events").insert({
+      user_id: user.id,
+      title: newEventTitle.trim(),
+      starts_at: new Date(newEventStart).toISOString(),
+      location: newEventLocation.trim() || null,
+      all_day: false,
+    }).select("id,title,starts_at,ends_at,location,all_day").single();
+    if (error) {
+      setAppError(error.message);
+      setSavingEvent(false);
+      return;
+    }
+    setEvents(current => [...current, data].sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()).slice(0, 4));
+    setNewEventTitle("");
+    setNewEventStart("");
+    setNewEventLocation("");
+    setShowEventForm(false);
+    setSavingEvent(false);
+  }
+
   async function toggleTask(task: TaskRow) {
     if (!supabase) return;
     const nextStatus = task.status === "completed" ? "pending" : "completed";
@@ -106,7 +136,7 @@ export default function Home() {
     {showForm && <form className="new-task-form" onSubmit={addTask}><input autoFocus value={newTask} onChange={e => setNewTask(e.target.value)} placeholder="O que você precisa fazer?" /><button className="primary-button" type="submit">Adicionar</button><button type="button" className="cancel-button" onClick={() => setShowForm(false)}>Cancelar</button></form>}
     <div className="stats-grid"><article className="stat-card"><div className="stat-top"><span>Suas tarefas</span><span className="stat-icon lavender">✓</span></div><strong>{tasks.length}</strong><small>tarefas planejadas</small></article><article className="stat-card"><div className="stat-top"><span>Concluídas</span><span className="stat-icon mint">✦</span></div><strong>{completed}</strong><small>você está avançando</small></article><article className="stat-card"><div className="stat-top"><span>Pendentes</span><span className="stat-icon peach">◷</span></div><strong>{remaining.length}</strong><small>no seu radar</small></article><article className="stat-card progress-card"><div className="stat-top"><span>Seu progresso</span><span className="progress-value">{progress}%</span></div><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><small>Continue assim. Você consegue!</small></article></div>
     <div className="dashboard-grid"><section className="panel tasks-panel" id="tarefas"><div className="panel-heading"><div><h2>Prioridades de hoje</h2><p>O que merece sua atenção?</p></div><button className="text-button" onClick={() => setShowForm(true)}>＋ Adicionar</button></div>{loadingData ? <p className="loading-copy">Carregando tarefas...</p> : <div className="task-list">{tasks.map(task => <div className={`task-row ${task.status === "completed" ? "is-done" : ""}`} key={task.id}><button className={`check ${task.status === "completed" ? "checked" : ""}`} onClick={() => void toggleTask(task)} aria-label={task.status === "completed" ? "Marcar como pendente" : "Concluir tarefa"}>{task.status === "completed" ? "✓" : ""}</button><div className="task-copy"><strong>{task.title}</strong><small>◷ {task.due_at ? new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(task.due_at)) : "Sem horário"}</small></div><span className={`priority ${task.priority === "urgent" || task.priority === "high" ? "alta" : task.priority === "low" ? "baixa" : "média"}`}>{priorityLabel[task.priority]}</span></div>)}{!loadingData && tasks.length === 0 && <div className="empty-task"><strong>Nenhuma tarefa por enquanto</strong><small>Adicione sua primeira tarefa e comece a organizar o dia.</small></div>}</div>}<div className="panel-footer">{completed} de {tasks.length} tarefas concluídas <span>{progress}%</span></div></section>
-    <section className="panel agenda-panel" id="agenda"><div className="panel-heading"><div><h2>Próximos compromissos</h2><p>Tenha seus horários à vista</p></div><span className="calendar-icon">▦</span></div>{events.length ? <div className="event-list">{events.map(event => <div className="event-row" key={event.id}><div className="event-date">{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(event.starts_at))}</div><div><strong>{event.title}</strong><small>{new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(event.starts_at))}{event.location ? ` · ${event.location}` : ""}</small></div></div>)}</div> : <div className="empty-state"><div className="empty-illustration">☼</div><strong>Sua agenda começa aqui</strong><p>Quando você cadastrar eventos, seus próximos compromissos aparecerão aqui.</p></div>}</section></div>
+    <section className="panel agenda-panel" id="agenda"><div className="panel-heading"><div><h2>Próximos compromissos</h2><p>Tenha seus horários à vista</p></div><button className="text-button" onClick={() => { setShowEventForm(value => !value); setNewEventStart(value => value || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)); }}>＋ Novo evento</button></div>{showEventForm && <form className="event-form" onSubmit={addEvent}><input required value={newEventTitle} onChange={e => setNewEventTitle(e.target.value)} placeholder="Nome do compromisso" aria-label="Nome do compromisso" /><input required type="datetime-local" value={newEventStart} onChange={e => setNewEventStart(e.target.value)} aria-label="Data e horário" /><input value={newEventLocation} onChange={e => setNewEventLocation(e.target.value)} placeholder="Local (opcional)" aria-label="Local do compromisso" /><div className="event-form-actions"><button className="primary-button" disabled={savingEvent}>{savingEvent ? "Salvando..." : "Salvar evento"}</button><button type="button" className="cancel-button" onClick={() => setShowEventForm(false)}>Cancelar</button></div></form>}{events.length ? <div className="event-list">{events.map(event => <div className="event-row" key={event.id}><div className="event-date">{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(event.starts_at))}</div><div><strong>{event.title}</strong><small>{event.all_day ? "Dia inteiro" : new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(event.starts_at))}{event.location ? ` · ${event.location}` : ""}</small></div></div>)}</div> : <div className="empty-state"><div className="empty-illustration">☼</div><strong>Sua agenda começa aqui</strong><p>Cadastre um compromisso para visualizar seus próximos horários.</p></div>}</section></div>
     <div className="bottom-grid"><section className="mini-panel" id="projetos"><span className="mini-icon lavender">▤</span><div><strong>Projetos</strong><small>Organize objetivos maiores em etapas.</small></div><span className="arrow">→</span></section><section className="mini-panel" id="habitos"><span className="mini-icon mint">✳</span><div><strong>Hábitos</strong><small>Construa constância, um dia por vez.</small></div><span className="arrow">→</span></section><section className="mini-panel" id="notas"><span className="mini-icon peach">▧</span><div><strong>Anotações</strong><small>Guarde ideias e pensamentos.</small></div><span className="arrow">→</span></section></div>
     <footer>Feito para deixar seus dias mais leves. <span>meu dia<span className="brand-dot">.</span></span></footer></div></section></main>;
 }
