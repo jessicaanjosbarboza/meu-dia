@@ -73,7 +73,7 @@ export default function Home() {
     if (!supabase) return;
     setAuthBusy(true); setAuthMessage("");
     const result = authMode === "signup"
-      ? await supabase.auth.signUp({ email: email.trim(), password })
+      ? await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${window.location.origin}/` } })
       : await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (result.error) setAuthMessage(result.error.message);
     else if (authMode === "signup" && !result.data.session) setAuthMessage("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois entre no aplicativo.");
