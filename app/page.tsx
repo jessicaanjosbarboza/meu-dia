@@ -6,6 +6,9 @@ import InstallAppButton from "./install-app-button";
 
 type TaskRow = { id: string; title: string; description: string | null; status: "pending" | "in_progress" | "completed" | "cancelled"; priority: "low" | "medium" | "high" | "urgent"; due_at: string | null; starts_at: string | null };
 type EventRow = { id: string; title: string; starts_at: string; ends_at: string | null; location: string | null; all_day: boolean };
+type ProjectRow = { id:string; name:string; description:string|null; status:string; color:string|null; target_date:string|null };
+type HabitRow = { id:string; name:string; description:string|null; frequency:string; target_per_week:number|null; color:string|null; is_active:boolean };
+type NoteRow = { id:string; title:string; content:string|null; color:string|null; is_pinned:boolean };
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const supabase: SupabaseClient | null = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
@@ -24,6 +27,14 @@ export default function Home() {
   const [newPassword, setNewPassword] = useState("");
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [projects,setProjects]=useState<ProjectRow[]>([]);
+  const [habits,setHabits]=useState<HabitRow[]>([]);
+  const [notes,setNotes]=useState<NoteRow[]>([]);
+  const [extraSection,setExtraSection]=useState<"menu"|"projects"|"habits"|"notes">("menu");
+  const [newProject,setNewProject]=useState("");
+  const [newHabit,setNewHabit]=useState("");
+  const [newNoteTitle,setNewNoteTitle]=useState("");
+  const [newNoteContent,setNewNoteContent]=useState("");
   const [newTask, setNewTask] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
@@ -52,14 +63,20 @@ export default function Home() {
     if (!supabase) return;
     setLoadingData(true);
     setAppError("");
-    const [taskResult, eventResult] = await Promise.all([
-      supabase.from("tasks").select("id,title,description,status,priority,due_at,starts_at").eq("user_id", currentUser.id).neq("status", "cancelled").order("created_at", { ascending: false }),
-      supabase.from("events").select("id,title,starts_at,ends_at,location,all_day").eq("user_id", currentUser.id).gte("starts_at", new Date().toISOString()).order("starts_at", { ascending: true }).limit(4),
+    const [taskResult,eventResult,projectResult,habitResult,noteResult]=await Promise.all([
+      supabase.from("tasks").select("id,title,description,status,priority,due_at,starts_at").eq("user_id",currentUser.id).neq("status","cancelled").order("created_at",{ascending:false}),
+      supabase.from("events").select("id,title,starts_at,ends_at,location,all_day").eq("user_id",currentUser.id).order("starts_at",{ascending:true}).limit(50),
+      supabase.from("projects").select("id,name,description,status,color,target_date").eq("user_id",currentUser.id).order("created_at",{ascending:false}),
+      supabase.from("habits").select("id,name,description,frequency,target_per_week,color,is_active").eq("user_id",currentUser.id).order("created_at",{ascending:false}),
+      supabase.from("notes").select("id,title,content,color,is_pinned").eq("user_id",currentUser.id).order("is_pinned",{ascending:false}).order("updated_at",{ascending:false}),
     ]);
-    if (taskResult.error) setAppError(taskResult.error.message);
-    else setTasks(taskResult.data ?? []);
-    if (eventResult.error) setAppError(eventResult.error.message);
-    else setEvents(eventResult.data ?? []);
+    const failures=[taskResult.error,eventResult.error,projectResult.error,habitResult.error,noteResult.error].filter(Boolean);
+    if(failures.length)setAppError(failures.map(error=>error?.message).join(" · "));
+    if(!taskResult.error)setTasks(taskResult.data??[]);
+    if(!eventResult.error)setEvents(eventResult.data??[]);
+    if(!projectResult.error)setProjects(projectResult.data??[]);
+    if(!habitResult.error)setHabits(habitResult.data??[]);
+    if(!noteResult.error)setNotes(noteResult.data??[]);
     setLoadingData(false);
   }, []);
 
@@ -77,7 +94,7 @@ export default function Home() {
       if (!alive) return;
       setUser(session?.user ?? null);
       if (session?.user) void loadData(session.user);
-      else { setTasks([]); setEvents([]); }
+      else { setTasks([]); setEvents([]); setProjects([]); setHabits([]); setNotes([]); }
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [loadData]);
@@ -166,6 +183,17 @@ export default function Home() {
     setTasks(current => current.map(item => item.id === task.id ? { ...item, status: nextStatus } : item));
   }
 
+
+  async function createProject(e:FormEvent){e.preventDefault();if(!supabase||!user||!newProject.trim())return;const {data,error}=await supabase.from("projects").insert({user_id:user.id,name:newProject.trim(),status:"active"}).select("id,name,description,status,color,target_date").single();if(error){setAppError(error.message);return;}setProjects(v=>[data,...v]);setNewProject("");}
+  async function deleteProject(p:ProjectRow){if(!supabase||!user||!window.confirm("Excluir projeto "+p.name+"?"))return;const {error}=await supabase.from("projects").delete().eq("id",p.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setProjects(v=>v.filter(x=>x.id!==p.id));}
+  async function createHabit(e:FormEvent){e.preventDefault();if(!supabase||!user||!newHabit.trim())return;const {data,error}=await supabase.from("habits").insert({user_id:user.id,name:newHabit.trim(),frequency:"daily",target_per_week:7,is_active:true}).select("id,name,description,frequency,target_per_week,color,is_active").single();if(error){setAppError(error.message);return;}setHabits(v=>[data,...v]);setNewHabit("");}
+  async function toggleHabit(h:HabitRow){if(!supabase||!user)return;const {error}=await supabase.from("habits").update({is_active:!h.is_active}).eq("id",h.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setHabits(v=>v.map(x=>x.id===h.id?{...x,is_active:!h.is_active}:x));}
+  async function deleteHabit(h:HabitRow){if(!supabase||!user||!window.confirm("Excluir hábito "+h.name+"?"))return;const {error}=await supabase.from("habits").delete().eq("id",h.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setHabits(v=>v.filter(x=>x.id!==h.id));}
+  async function createNote(e:FormEvent){e.preventDefault();if(!supabase||!user||!newNoteTitle.trim())return;const {data,error}=await supabase.from("notes").insert({user_id:user.id,title:newNoteTitle.trim(),content:newNoteContent.trim(),is_pinned:false}).select("id,title,content,color,is_pinned").single();if(error){setAppError(error.message);return;}setNotes(v=>[data,...v]);setNewNoteTitle("");setNewNoteContent("");}
+  async function deleteNote(n:NoteRow){if(!supabase||!user||!window.confirm("Excluir nota "+n.title+"?"))return;const {error}=await supabase.from("notes").delete().eq("id",n.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setNotes(v=>v.filter(x=>x.id!==n.id));}
+  async function deleteTask(t:TaskRow){if(!supabase||!user||!window.confirm("Excluir tarefa "+t.title+"?"))return;const {error}=await supabase.from("tasks").delete().eq("id",t.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setTasks(v=>v.filter(x=>x.id!==t.id));}
+  async function deleteEvent(ev:EventRow){if(!supabase||!user||!window.confirm("Excluir compromisso "+ev.title+"?"))return;const {error}=await supabase.from("events").delete().eq("id",ev.id).eq("user_id",user.id);if(error){setAppError(error.message);return;}setEvents(v=>v.filter(x=>x.id!==ev.id));}
+
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
 
   if (!authReady) return <main className="auth-screen"><div className="auth-card">Carregando seu espaço...</div></main>;
@@ -214,7 +242,7 @@ export default function Home() {
         <section className="page-intro"><p className="eyebrow">ORGANIZE COM INTENÇÃO</p><h1>Planejar<span>.</span></h1><p>Visualize seus compromissos e prepare os próximos passos.</p></section>
         <section className="planner-actions"><button className="action-tile" onClick={() => setShowEventForm(v=>!v)}><span>▦</span><strong>Novo compromisso</strong><small>Reserve um horário</small></button><button className="action-tile" onClick={() => {setActiveTab("fazer");setShowForm(true);}}><span>✓</span><strong>Nova tarefa</strong><small>Defina uma entrega</small></button></section>
         {showEventForm && <form className="life-form" onSubmit={addEvent}><h3>Novo compromisso</h3><input required value={newEventTitle} onChange={e=>setNewEventTitle(e.target.value)} placeholder="Nome do compromisso"/><input required type="datetime-local" value={newEventStart} onChange={e=>setNewEventStart(e.target.value)}/><input value={newEventLocation} onChange={e=>setNewEventLocation(e.target.value)} placeholder="Local (opcional)"/><div className="form-actions"><button className="button-primary" disabled={savingEvent}>{savingEvent?"Salvando...":"Salvar compromisso"}</button><button type="button" className="quiet-button" onClick={()=>setShowEventForm(false)}>Cancelar</button></div></form>}
-        <section className="content-panel"><div className="section-heading"><div><span className="section-kicker">AGENDA</span><h2>Próximos compromissos</h2></div><span className="count-pill">{events.length}</span></div>{events.length ? events.map(event=><div className="planner-event" key={event.id}><div className="event-day">{new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short"}).format(new Date(event.starts_at))}</div><div><strong>{event.title}</strong><small>{new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit"}).format(new Date(event.starts_at))}{event.location? " · "+event.location:""}</small></div></div>) : <div className="empty-copy">Sua agenda está tranquila por enquanto.</div>}</section>
+        <section className="content-panel"><div className="section-heading"><div><span className="section-kicker">AGENDA</span><h2>Próximos compromissos</h2></div><span className="count-pill">{events.length}</span></div>{events.length ? events.map(event=><div className="planner-event" key={event.id}><div className="event-day">{new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short"}).format(new Date(event.starts_at))}</div><div><strong>{event.title}</strong><small>{new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit"}).format(new Date(event.starts_at))}{event.location? " · "+event.location:""}</small></div><button className="quiet-button" onClick={()=>void deleteEvent(event)}>Excluir</button></div>) : <div className="empty-copy">Sua agenda está tranquila por enquanto.</div>}</section>
       </>}
 
       {activeTab === "fazer" && <>
@@ -222,8 +250,8 @@ export default function Home() {
         <div className="task-toolbar"><div><strong>{remaining.length} tarefas abertas</strong><small>{completed} concluídas até agora</small></div><button className="button-primary" onClick={()=>setShowForm(v=>!v)}>＋ Nova tarefa</button></div>
         {showForm && <form className="life-form inline-form" onSubmit={addTask}><input autoFocus value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="O que precisa ser feito?"/><div className="form-actions"><button className="button-primary" type="submit">Adicionar tarefa</button><button className="quiet-button" type="button" onClick={()=>setShowForm(false)}>Cancelar</button></div></form>}
         <section className="content-panel task-worklist"><div className="section-heading"><div><span className="section-kicker">LISTA DE EXECUÇÃO</span><h2>Suas tarefas</h2></div><button className={`focus-toggle ${focusMode?"selected":""}`} onClick={()=>setFocusMode(v=>!v)}>{focusMode?"Sair do foco":"Modo foco"} <span>◎</span></button></div>
-          {loadingData?<div className="empty-copy">Carregando tarefas...</div>:focusMode && remaining.length===0?<div className="empty-copy">Todas as tarefas foram concluídas. Seu foco está livre por enquanto.</div>:focusMode?<><div className="focus-session-note">MODO FOCO ATIVO · UMA TAREFA POR VEZ</div>{remaining.slice(0,1).map(task=><div className="work-task focus-single-task" key={task.id}><button className="task-check" onClick={()=>void toggleTask(task)} aria-label="Concluir tarefa"> </button><div className="work-task-copy"><strong>{task.title}</strong><small>{task.due_at? "Prazo "+new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(task.due_at)):"Sem prazo definido"}</small></div><span className={`priority-tag ${task.priority}`}>{priorityLabel[task.priority]}</span></div>)}<p className="focus-next-hint">Ao concluir esta tarefa, a próxima aparecerá automaticamente.</p></>:tasks.length?tasks.map(task=><div className={`work-task ${task.status==="completed"?"done":""}`} key={task.id}><button className="task-check" onClick={()=>void toggleTask(task)} aria-label={task.status==="completed"?"Reabrir tarefa":"Concluir tarefa"}>{task.status==="completed"?"✓":""}</button><div className="work-task-copy"><strong>{task.title}</strong><small>{task.due_at? "Prazo "+new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(task.due_at)):"Sem prazo definido"}</small></div><span className={`priority-tag ${task.priority}`}>{priorityLabel[task.priority]}</span></div>):<div className="empty-copy">Você ainda não tem tarefas. Crie uma para começar.</div>}
-          {!loadingData&&tasks.length===0&&<div className="empty-copy">Você ainda não adicionou tarefas. Comece pela mais simples.</div>}
+          {loadingData?<div className="empty-copy">Carregando tarefas...</div>:focusMode && remaining.length===0?<div className="empty-copy">Todas as tarefas foram concluídas. Seu foco está livre por enquanto.</div>:focusMode?<><div className="focus-session-note">MODO FOCO ATIVO · UMA TAREFA POR VEZ</div>{remaining.slice(0,1).map(task=><div className="work-task focus-single-task" key={task.id}><button className="task-check" onClick={()=>void toggleTask(task)} aria-label="Concluir tarefa"> </button><div className="work-task-copy"><strong>{task.title}</strong><small>{task.due_at? "Prazo "+new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(task.due_at)):"Sem prazo definido"}</small></div><span className={`priority-tag ${task.priority}`}>{priorityLabel[task.priority]}</span></div>)}<p className="focus-next-hint">Ao concluir esta tarefa, a próxima aparecerá automaticamente.</p></>:tasks.length?tasks.map(task=><div className={`work-task ${task.status==="completed"?"done":""}`} key={task.id}><button className="task-check" onClick={()=>void toggleTask(task)} aria-label={task.status==="completed"?"Reabrir tarefa":"Concluir tarefa"}>{task.status==="completed"?"✓":""}</button><div className="work-task-copy"><strong>{task.title}</strong><small>{task.due_at? "Prazo "+new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(task.due_at)):"Sem prazo definido"}</small></div><span className={`priority-tag ${task.priority}`}>{priorityLabel[task.priority]}</span><button className="quiet-button" onClick={()=>void deleteTask(task)} aria-label="Excluir tarefa">×</button></div>):<div className="empty-copy">Você ainda não tem tarefas. Crie uma para começar.</div>}
+          
         </section>
       </>}
 
@@ -234,10 +262,25 @@ export default function Home() {
         <section className="content-panel"><span className="section-kicker">UMA NOTA PARA HOJE</span><h2>Progresso não precisa ser perfeito.</h2><p className="evolution-note">O importante é manter um ritmo possível. Revise suas prioridades, celebre o que concluiu e ajuste o que ficou para depois.</p></section>
       </>}
 
-      {activeTab === "mais" && <>
+      {activeTab === "mais" && extraSection === "projects" && <>
+        <section className="page-intro"><p className="eyebrow">ACOMPANHE SUAS ENTREGAS</p><h1>Projetos<span>.</span></h1><p>Organize iniciativas em andamento.</p></section><button className="quiet-button" onClick={()=>setExtraSection("menu")}>← Voltar</button>
+        <form className="life-form" onSubmit={createProject}><h3>Novo projeto</h3><input value={newProject} onChange={e=>setNewProject(e.target.value)} placeholder="Nome do projeto" required/><button className="button-primary">Criar projeto</button></form>
+        <section className="content-panel">{projects.length?projects.map(p=><div className="planner-event" key={p.id}><div className="event-day">◆</div><div><strong>{p.name}</strong><small>{p.status==="active"?"Em andamento":p.status}</small></div><button className="quiet-button" onClick={()=>void deleteProject(p)}>Excluir</button></div>):<div className="empty-copy">Nenhum projeto cadastrado.</div>}</section>
+      </>}
+      {activeTab === "mais" && extraSection === "habits" && <>
+        <section className="page-intro"><p className="eyebrow">PEQUENAS AÇÕES, GRANDES MUDANÇAS</p><h1>Hábitos<span>.</span></h1><p>Gerencie hábitos que deseja cultivar.</p></section><button className="quiet-button" onClick={()=>setExtraSection("menu")}>← Voltar</button>
+        <form className="life-form" onSubmit={createHabit}><h3>Novo hábito diário</h3><input value={newHabit} onChange={e=>setNewHabit(e.target.value)} placeholder="Ex.: Ler por 15 minutos" required/><button className="button-primary">Criar hábito</button></form>
+        <section className="content-panel">{habits.length?habits.map(h=><div className="planner-event" key={h.id}><div className="event-day">↻</div><div><strong>{h.name}</strong><small>{h.is_active?"Ativo · Diário":"Pausado"}</small></div><button className="quiet-button" onClick={()=>void toggleHabit(h)}>{h.is_active?"Pausar":"Ativar"}</button><button className="quiet-button" onClick={()=>void deleteHabit(h)}>Excluir</button></div>):<div className="empty-copy">Nenhum hábito cadastrado.</div>}</section>
+      </>}
+      {activeTab === "mais" && extraSection === "notes" && <>
+        <section className="page-intro"><p className="eyebrow">IDEIAS QUE MERECEM SER GUARDADAS</p><h1>Notas<span>.</span></h1><p>Registre lembretes e pensamentos.</p></section><button className="quiet-button" onClick={()=>setExtraSection("menu")}>← Voltar</button>
+        <form className="life-form" onSubmit={createNote}><h3>Nova nota</h3><input value={newNoteTitle} onChange={e=>setNewNoteTitle(e.target.value)} placeholder="Título da nota" required/><textarea value={newNoteContent} onChange={e=>setNewNoteContent(e.target.value)} placeholder="Escreva sua nota..." rows={4}/><button className="button-primary">Salvar nota</button></form>
+        <section className="content-panel">{notes.length?notes.map(n=><article className="note-item" key={n.id}><div><strong>{n.title}</strong><p>{n.content}</p></div><button className="quiet-button" onClick={()=>void deleteNote(n)}>Excluir</button></article>):<div className="empty-copy">Nenhuma nota salva.</div>}</section>
+      </>}
+      {activeTab === "mais" && extraSection === "menu" && <>
         <section className="page-intro"><p className="eyebrow">SEU ESPAÇO, SUAS REGRAS</p><h1>Mais<span>.</span></h1><p>Preferências e acesso à sua conta.</p></section>
         <section className="content-panel account-panel"><div className="account-avatar">{(user.email?.[0]??"U").toUpperCase()}</div><div><strong>{user.email}</strong><small>Conta pessoal</small></div><button className="quiet-button" onClick={signOut}>Sair da conta ↗</button></section>
-        <section className="content-panel settings-list"><div><span>◐</span><div><strong>Aparência</strong><small>{theme === "dark" ? "Tema escuro ativado" : "Tema claro ativado"}</small></div><button type="button" className="settings-theme-button" onClick={() => setTheme(current => current === "light" ? "dark" : "light")}>{theme === "light" ? "Ativar escuro" : "Ativar claro"}</button></div><div><span>▣</span><div><strong>Instalar aplicativo</strong><small>Adicione o Meu Dia à tela inicial.</small></div><InstallAppButton/></div><div><span>◈</span><div><strong>Privacidade dos dados</strong><small>Seus registros são protegidos por autenticação.</small></div></div><div><span>✦</span><div><strong>Uma rotina mais leve</strong><small>Organize sem transformar tudo em obrigação.</small></div></div></section>
+        <section className="content-panel settings-list"><div><span>▧</span><div><strong>Projetos</strong><small>{projects.length} projetos cadastrados</small></div><button type="button" className="settings-theme-button" onClick={()=>setExtraSection("projects")}>Abrir</button></div><div><span>↻</span><div><strong>Hábitos</strong><small>{habits.length} hábitos cadastrados</small></div><button type="button" className="settings-theme-button" onClick={()=>setExtraSection("habits")}>Abrir</button></div><div><span>▤</span><div><strong>Notas</strong><small>{notes.length} notas salvas</small></div><button type="button" className="settings-theme-button" onClick={()=>setExtraSection("notes")}>Abrir</button></div><div><span>◐</span><div><strong>Aparência</strong><small>{theme === "dark" ? "Tema escuro ativado" : "Tema claro ativado"}</small></div><button type="button" className="settings-theme-button" onClick={() => setTheme(current => current === "light" ? "dark" : "light")}>{theme === "light" ? "Ativar escuro" : "Ativar claro"}</button></div><div><span>▣</span><div><strong>Instalar aplicativo</strong><small>Adicione o Meu Dia à tela inicial.</small></div><InstallAppButton/></div><div><span>◈</span><div><strong>Privacidade dos dados</strong><small>Seus registros são protegidos por autenticação.</small></div></div><div><span>✦</span><div><strong>Uma rotina mais leve</strong><small>Organize sem transformar tudo em obrigação.</small></div></div></section>
       </>}
     </div>
 
