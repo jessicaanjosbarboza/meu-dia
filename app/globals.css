@@ -404,3 +404,13 @@ html[data-theme="dark"] .project-status.status-completed{background:#383248;colo
 .more-footer-brand .more-footer-note{margin:0}
 .more-footer-version{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.35px;opacity:.78}
 @media(max-width:600px){.more-footer-brand{gap:6px;margin-bottom:24px}.more-footer-version{font-size:9px}}
+
+
+/* Foto de perfil — avatar persistente e controles compactos */
+.avatar-photo{display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.avatar-photo-header{width:29px;height:29px;border-radius:10px}
+.more-profile-avatar{overflow:hidden}
+.more-profile-change{display:block;margin-top:6px;padding:0;border:0;background:transparent;color:var(--accent-strong);font-size:9px;font-weight:800;text-align:left;cursor:pointer}
+.more-profile-change:disabled{opacity:.55;cursor:wait}
+.profile-photo-input{display:none}
+.profile-photo-notice{margin:0;padding:8px 11px;border-radius:10px;background:var(--surface-soft);color:var(--muted);font-size:10px;line-height:1.4}
