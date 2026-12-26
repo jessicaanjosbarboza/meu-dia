@@ -224,7 +224,7 @@ export default function Home() {
       {activeTab === "agora" && <>
         <section className="hero-intro">
           <div><p className="eyebrow">{dateLabel}</p><h1>{greeting},<br/><span>vamos com calma.</span></h1><p className="hero-subtitle">Um dia de cada vez. Escolha o que merece sua atenção.</p></div>
-          <div className="day-orbit"><div className="orbit-inner"><strong>{progress}%</strong><small>do dia</small></div></div>
+          <div className="day-orbit" style={{"--progress":`${progress*3.6}deg`} as React.CSSProperties}><div className="orbit-inner"><strong>{progress}%</strong><small>do dia</small></div></div>
         </section>
         <section className="daily-summary">
           <div><span className="summary-label">SEU RITMO HOJE</span><strong>{completed}<small>/{tasks.length}</small></strong><span className="summary-caption">tarefas concluídas</span></div>
