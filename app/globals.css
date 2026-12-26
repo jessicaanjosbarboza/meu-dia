@@ -414,3 +414,25 @@ html[data-theme="dark"] .project-status.status-completed{background:#383248;colo
 .more-profile-change:disabled{opacity:.55;cursor:wait}
 .profile-photo-input{display:none}
 .profile-photo-notice{margin:0;padding:8px 11px;border-radius:10px;background:var(--surface-soft);color:var(--muted);font-size:10px;line-height:1.4}
+
+
+/* Correção de layout do perfil em telas pequenas */
+.more-profile{width:100%;min-width:0;box-sizing:border-box;flex-wrap:nowrap;gap:12px}
+.more-profile-avatar{width:42px;height:42px;min-width:42px;flex:0 0 42px}
+.more-profile-text{min-width:0;max-width:100%;flex:1 1 auto;overflow:hidden}
+.more-profile-text strong{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.35}
+.more-profile-exit{flex:0 0 auto;white-space:nowrap}
+.more-profile-change{width:max-content;max-width:100%;white-space:nowrap;line-height:1.3}
+.profile-photo-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.profile-photo-notice{width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .more-profile{gap:10px;padding-left:0;padding-right:0}
+ .more-profile-avatar{width:42px;height:42px;min-width:42px;flex-basis:42px}
+ .more-profile-text strong{font-size:11px}
+ .more-profile-change{font-size:10px}
+}
+@media(max-width:360px){
+ .more-profile{gap:8px}
+ .more-profile-avatar{width:38px;height:38px;min-width:38px;flex-basis:38px}
+ .more-profile-exit{padding:7px;font-size:10px}
+}
